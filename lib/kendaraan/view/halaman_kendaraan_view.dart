@@ -129,9 +129,16 @@ class __KendaraanCheckScreenState extends State<_KendaraanCheckScreen> {
   Future<void> _ambilDanProsesGambar(ImageSource source, int slotIndex) async {
     List<XFile> pickedFiles = [];
     if (source == ImageSource.gallery) {
-      pickedFiles = await _picker.pickMultiImage();
+      pickedFiles = await _picker.pickMultiImage(
+        maxWidth: 1920,
+        imageQuality: 85,
+      );
     } else {
-      final XFile? pickedFile = await _picker.pickImage(source: source);
+      final XFile? pickedFile = await _picker.pickImage(
+        source: source,
+        maxWidth: 1920,
+        imageQuality: 85,
+      );
       if (pickedFile != null) pickedFiles.add(pickedFile);
     }
 

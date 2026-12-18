@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'dart:ui';
+import '../../theme/app_theme.dart';
 import '../../utils/validasi.dart';
 import '../../halaman_utama.dart';
 import '../bloc/login_bloc.dart';
@@ -16,9 +15,7 @@ class LoginPageBaru extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => LoginBloc(
-        apiService: locator<ApiService>(),
-      ),
+      create: (context) => LoginBloc(apiService: locator<ApiService>()),
       child: const LoginForm(),
     );
   }
@@ -83,41 +80,45 @@ class _LoginFormState extends State<LoginForm> {
   }
 
   void _login() {
+    FocusScope.of(context).unfocus();
     if (_formKey.currentState!.validate()) {
       context.read<LoginBloc>().add(
-            LoginButtonPressed(
-              username: _usernameController.text,
-              password: _passwordController.text,
-            ),
-          );
+        LoginButtonPressed(
+          username: _usernameController.text.trim(),
+          password: _passwordController.text,
+        ),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    const Color navyColor = Color(0xFF001f3f);
+    final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
+      backgroundColor: AppTheme.scaffoldBg,
       body: BlocListener<LoginBloc, LoginState>(
         listener: (context, state) {
           if (state is LoginFailure) {
-            String errorMessage = state.error;
-            Color backgroundColor = Colors.red;
+            final String errorMessage = state.error;
+            Color backgroundColor = AppTheme.danger;
             String userFriendlyMessage;
 
-            // Mapping pesan error teknis ke pesan user-friendly
             if (errorMessage.startsWith('KONEKSI_GAGAL')) {
-              userFriendlyMessage = 'Gagal terhubung ke server. Periksa koneksi internet Anda.';
-              backgroundColor = Colors.orange;
+              userFriendlyMessage =
+                  'Gagal terhubung ke server. Periksa koneksi internet Anda.';
+              backgroundColor = AppTheme.warning;
             } else if (errorMessage.startsWith('TIMEOUT_GAGAL')) {
-              userFriendlyMessage = 'Waktu koneksi habis. Sinyal mungkin buruk atau server sibuk.';
-              backgroundColor = Colors.orange;
+              userFriendlyMessage =
+                  'Waktu koneksi habis. Sinyal mungkin buruk atau server sibuk.';
+              backgroundColor = AppTheme.warning;
             } else if (errorMessage.contains('Username atau password salah')) {
-              userFriendlyMessage = 'Username atau Password salah. Silakan coba lagi.';
-              backgroundColor = Colors.red;
+              userFriendlyMessage =
+                  'Username atau Password salah. Silakan coba lagi.';
+              backgroundColor = AppTheme.danger;
             } else {
               userFriendlyMessage = errorMessage;
-              backgroundColor = Colors.red;
+              backgroundColor = AppTheme.danger;
             }
 
             ScaffoldMessenger.of(context).showSnackBar(
@@ -128,7 +129,7 @@ class _LoginFormState extends State<LoginForm> {
               ),
             );
           }
-          
+
           if (state is LoginSuccess) {
             Navigator.of(context).pushAndRemoveUntil(
               MaterialPageRoute(
@@ -138,192 +139,85 @@ class _LoginFormState extends State<LoginForm> {
             );
           }
         },
-        child: Stack(
-          children: [
-            // Background Image
-            Positioned.fill(
-              child: Image.asset(
-                'assets/background_login.png',
-                fit: BoxFit.cover,
-              ),
-            ),
-            // Overlay Gelap (lebih tipis)
-            Positioned.fill(
-              child: Container(
-                color: Colors.black.withOpacity(0.15),
-              ),
-            ),
-            // Form Content
-            SafeArea(
-              child: Center(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(24),
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+        child: SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
+          child: Column(
+            children: [
+              // Header gradasi yang responsif di semua ukuran layar & saat keyboard muncul
+              Container(
+                width: double.infinity,
+                decoration: const BoxDecoration(
+                  gradient: AppTheme.headerGradient,
+                  borderRadius: BorderRadius.vertical(
+                    bottom: Radius.circular(32),
+                  ),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Stack(
+                  children: [
+                    Positioned(
+                      right: -36,
+                      top: -28,
                       child: Container(
-                        padding: const EdgeInsets.all(32),
+                        width: 160,
+                        height: 160,
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(color: Colors.white.withOpacity(0.2)),
+                          shape: BoxShape.circle,
+                          color: Colors.white.withValues(alpha: 0.06),
                         ),
-                        child: Form(
-                          key: _formKey,
+                      ),
+                    ),
+                    Positioned(
+                      left: -24,
+                      bottom: -36,
+                      child: Container(
+                        width: 120,
+                        height: 120,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white.withValues(alpha: 0.05),
+                        ),
+                      ),
+                    ),
+                    SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 36, 24, 68),
+                        child: SizedBox(
+                          width: double.infinity,
                           child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Image.asset('assets/logo.png', height: 100),
+                              Container(
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.16),
+                                  borderRadius: BorderRadius.circular(22),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.25),
+                                  ),
+                                ),
+                                child: Image.asset(
+                                  'assets/logo.png',
+                                  height: 60,
+                                ),
+                              ),
                               const SizedBox(height: 16),
                               Text(
-                                'Selamat Datang',
+                                'MPPM General Affair',
                                 textAlign: TextAlign.center,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 28,
-                                  fontWeight: FontWeight.bold,
+                                style: textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.w700,
                                   color: Colors.white,
+                                  letterSpacing: 0.3,
                                 ),
                               ),
+                              const SizedBox(height: 4),
                               Text(
-                                'Masuk untuk melanjutkan',
+                                'Masuk untuk mengakses operasional harian',
                                 textAlign: TextAlign.center,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 14,
-                                  color: Colors.white70,
-                                ),
-                              ),
-                              const SizedBox(height: 40),
-                              
-                              // Input Username
-                              TextFormField(
-                                controller: _usernameController,
-                                style: const TextStyle(color: Colors.white),
-                                decoration: InputDecoration(
-                                  labelText: 'Username',
-                                  labelStyle: GoogleFonts.poppins(color: Colors.white70),
-                                  prefixIcon: const Icon(Icons.person_outline, color: Colors.white70),
-                                  filled: true,
-                                  fillColor: Colors.white.withOpacity(0.15),
-                                  enabledBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(16),
-                                    borderSide: BorderSide.none,
-                                  ),
-                                  focusedBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(16),
-                                    borderSide: const BorderSide(color: Colors.white, width: 1.0),
-                                  ),
-                                  errorBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(16),
-                                    borderSide: const BorderSide(color: Colors.redAccent, width: 1.0),
-                                  ),
-                                  focusedErrorBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(16),
-                                    borderSide: const BorderSide(color: Colors.redAccent, width: 1.5),
-                                  ),
-                                ),
-                                validator: (value) => AppValidators.validate(value, 'Username'),
-                                autovalidateMode: AutovalidateMode.onUserInteraction,
-                              ),
-                              const SizedBox(height: 20),
-
-                              // Input Password
-                              TextFormField(
-                                controller: _passwordController,
-                                obscureText: !_isPasswordVisible,
-                                style: const TextStyle(color: Colors.white),
-                                decoration: InputDecoration(
-                                  labelText: 'Password',
-                                  labelStyle: GoogleFonts.poppins(color: Colors.white70),
-                                  prefixIcon: const Icon(Icons.lock_outline, color: Colors.white70),
-                                  filled: true,
-                                  fillColor: Colors.white.withOpacity(0.15),
-                                  suffixIcon: IconButton(
-                                    icon: Icon(
-                                      _isPasswordVisible ? Icons.visibility_off : Icons.visibility,
-                                      color: Colors.white70,
-                                    ),
-                                    onPressed: () {
-                                      setState(() {
-                                        _isPasswordVisible = !_isPasswordVisible;
-                                      });
-                                    },
-                                  ),
-                                  enabledBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(16),
-                                    borderSide: BorderSide.none,
-                                  ),
-                                  focusedBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(16),
-                                    borderSide: const BorderSide(color: Colors.white, width: 1.0),
-                                  ),
-                                  errorBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(16),
-                                    borderSide: const BorderSide(color: Colors.redAccent, width: 1.0),
-                                  ),
-                                  focusedErrorBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(16),
-                                    borderSide: const BorderSide(color: Colors.redAccent, width: 1.5),
-                                  ),
-                                ),
-                                validator: (value) => AppValidators.validate(value, 'Password'),
-                                autovalidateMode: AutovalidateMode.onUserInteraction,
-                              ),
-                              const SizedBox(height: 32),
-
-                              // Login Button
-                              BlocBuilder<LoginBloc, LoginState>(
-                                builder: (context, state) {
-                                  return Container(
-                                    width: double.infinity,
-                                    height: 55,
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(16),
-                                      gradient: const LinearGradient(
-                                        colors: [Color(0xFF1976D2), Color(0xFF42A5F5)],
-                                        begin: Alignment.centerLeft,
-                                        end: Alignment.centerRight,
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.blue.withOpacity(0.3),
-                                          blurRadius: 8,
-                                          offset: const Offset(0, 4),
-                                        ),
-                                      ],
-                                    ),
-                                    child: ElevatedButton(
-                                      onPressed: state is LoginLoading ? null : _login,
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: Colors.transparent,
-                                        shadowColor: Colors.transparent,
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                                      ),
-                                      child: state is LoginLoading
-                                          ? const SizedBox(
-                                              width: 24,
-                                              height: 24,
-                                              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                                            )
-                                          : Text(
-                                              'LOGIN',
-                                              style: GoogleFonts.poppins(
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 16,
-                                                letterSpacing: 1.2,
-                                                color: Colors.white,
-                                              ),
-                                            ),
-                                    ),
-                                  );
-                                },
-                              ),
-                              const SizedBox(height: 16),
-                              TextButton(
-                                onPressed: () {},
-                                child: Text(
-                                  'Lupa Password?',
-                                  style: GoogleFonts.poppins(color: Colors.white70),
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: Colors.white.withValues(alpha: 0.85),
+                                  fontSize: 13,
                                 ),
                               ),
                             ],
@@ -331,11 +225,132 @@ class _LoginFormState extends State<LoginForm> {
                         ),
                       ),
                     ),
+                  ],
+                ),
+              ),
+
+              // Floating Card Form Login menempel rapi di tepi bawah header
+              Transform.translate(
+                offset: const Offset(0, -36),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(22, 26, 22, 24),
+                    decoration: AppTheme.cardDecoration(
+                      radius: 22,
+                      elevated: true,
+                    ),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            'Selamat Datang',
+                            style: textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.textPrimary,
+                              fontSize: 20,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Silakan masukkan username dan password Anda',
+                            style: textTheme.bodySmall?.copyWith(
+                              color: AppTheme.textSecondary,
+                              fontSize: 13,
+                            ),
+                          ),
+                          const SizedBox(height: 22),
+
+                          // Input Username
+                          TextFormField(
+                            controller: _usernameController,
+                            textInputAction: TextInputAction.next,
+                            decoration: const InputDecoration(
+                              labelText: 'Username',
+                              prefixIcon: Icon(Icons.person_outline_rounded),
+                            ),
+                            validator: (value) =>
+                                AppValidators.validate(value, 'Username'),
+                            autovalidateMode:
+                                AutovalidateMode.onUserInteraction,
+                          ),
+                          const SizedBox(height: 16),
+
+                          // Input Password
+                          TextFormField(
+                            controller: _passwordController,
+                            obscureText: !_isPasswordVisible,
+                            textInputAction: TextInputAction.done,
+                            onFieldSubmitted: (_) => _login(),
+                            decoration: InputDecoration(
+                              labelText: 'Password',
+                              prefixIcon: const Icon(
+                                Icons.lock_outline_rounded,
+                              ),
+                              suffixIcon: IconButton(
+                                icon: Icon(
+                                  _isPasswordVisible
+                                      ? Icons.visibility_off_rounded
+                                      : Icons.visibility_rounded,
+                                  color: AppTheme.textSecondary,
+                                ),
+                                onPressed: () {
+                                  setState(() {
+                                    _isPasswordVisible = !_isPasswordVisible;
+                                  });
+                                },
+                              ),
+                            ),
+                            validator: (value) =>
+                                AppValidators.validate(value, 'Password'),
+                            autovalidateMode:
+                                AutovalidateMode.onUserInteraction,
+                          ),
+                          const SizedBox(height: 24),
+
+                          // Login Button
+                          BlocBuilder<LoginBloc, LoginState>(
+                            builder: (context, state) {
+                              final isLoading = state is LoginLoading;
+                              return SizedBox(
+                                width: double.infinity,
+                                height: 52,
+                                child: ElevatedButton(
+                                  onPressed: isLoading ? null : _login,
+                                  child: isLoading
+                                      ? const SizedBox(
+                                          width: 22,
+                                          height: 22,
+                                          child: CircularProgressIndicator(
+                                            color: Colors.white,
+                                            strokeWidth: 2.2,
+                                          ),
+                                        )
+                                      : const Text('MASUK'),
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+
+              Padding(
+                padding: const EdgeInsets.only(bottom: 24),
+                child: Text(
+                  '© ${DateTime.now().year} Mandala Group',
+                  style: textTheme.labelSmall?.copyWith(
+                    color: AppTheme.textMuted,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

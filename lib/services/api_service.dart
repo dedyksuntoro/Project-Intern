@@ -25,6 +25,7 @@ class ApiService {
 
   String? _inMemoryToken;
   String? _inMemoryCookie;
+  User? _cachedUser;
 
   static const _keyJwt = 'jwt';
   static const _keyCookie = 'session_cookie';
@@ -64,21 +65,35 @@ class ApiService {
         final token = data['jwt'];
         _inMemoryToken = token;
 
-        final fotoUrl = data['photo'] ?? data['url_foto'];
+        final String? fotoUrl = data['photo'] ?? data['url_foto'];
+        final String nama = data['nama']?.toString() ?? 'N/A';
+        final String userEmail = data['username']?.toString() ?? 'N/A';
+        final String telp = data['telp']?.toString() ?? 'N/A';
 
-        await _storage.write(key: _keyJwt, value: token);
-        await _storage.write(key: 'id_user', value: data['id']?.toString());
-        await _storage.write(key: 'user_nama', value: data['nama']);
-        await _storage.write(key: 'user_username', value: data['username']);
-        await _storage.write(key: 'user_telp', value: data['telp']);
-        await _storage.write(key: 'user_foto', value: fotoUrl);
+        _cachedUser = User(
+          nama: nama,
+          email: userEmail,
+          telp: telp,
+          urlFoto: fotoUrl,
+        );
 
-        String? rawCookie = response.headers['set-cookie'];
+        String? sessionCookie;
+        final String? rawCookie = response.headers['set-cookie'];
         if (rawCookie != null) {
-          String sessionCookie = rawCookie.split(';')[0];
+          sessionCookie = rawCookie.split(';')[0];
           _inMemoryCookie = sessionCookie;
-          await _storage.write(key: _keyCookie, value: sessionCookie);
         }
+
+        await Future.wait([
+          _storage.write(key: _keyJwt, value: token),
+          _storage.write(key: 'id_user', value: data['id']?.toString()),
+          _storage.write(key: 'user_nama', value: nama),
+          _storage.write(key: 'user_username', value: userEmail),
+          _storage.write(key: 'user_telp', value: telp),
+          _storage.write(key: 'user_foto', value: fotoUrl),
+          if (sessionCookie != null)
+            _storage.write(key: _keyCookie, value: sessionCookie),
+        ]);
       }
       return data;
     } on SocketException {
@@ -97,21 +112,29 @@ class ApiService {
   Future<void> logout() async {
     _inMemoryToken = null;
     _inMemoryCookie = null;
+    _cachedUser = null;
     await _storage.deleteAll();
   }
 
-  Future<User> getCurrentUser() async {
-    final nama = await _storage.read(key: 'user_nama');
-    final email = await _storage.read(key: 'user_username');
-    final telp = await _storage.read(key: 'user_telp');
-    final urlFoto = await _storage.read(key: 'user_foto');
+  Future<User> getCurrentUser({bool forceRefresh = false}) async {
+    if (!forceRefresh && _cachedUser != null) {
+      return _cachedUser!;
+    }
 
-    return User(
-      nama: nama ?? 'N/A',
-      email: email ?? 'N/A',
-      telp: telp ?? 'N/A',
-      urlFoto: urlFoto,
+    final values = await Future.wait([
+      _storage.read(key: 'user_nama'),
+      _storage.read(key: 'user_username'),
+      _storage.read(key: 'user_telp'),
+      _storage.read(key: 'user_foto'),
+    ]);
+
+    _cachedUser = User(
+      nama: values[0] ?? 'N/A',
+      email: values[1] ?? 'N/A',
+      telp: values[2] ?? 'N/A',
+      urlFoto: values[3],
     );
+    return _cachedUser!;
   }
 
   Future<void> updateUserProfile({
@@ -134,8 +157,18 @@ class ApiService {
     if (response.statusCode != 200 || responseBody['status'] != true) {
       throw Exception(responseBody['message'] ?? 'Gagal memperbarui profil.');
     } else {
-      await _storage.write(key: 'user_nama', value: nama);
-      await _storage.write(key: 'user_telp', value: telp);
+      await Future.wait([
+        _storage.write(key: 'user_nama', value: nama),
+        _storage.write(key: 'user_telp', value: telp),
+      ]);
+      if (_cachedUser != null) {
+        _cachedUser = User(
+          nama: nama,
+          email: _cachedUser!.email,
+          telp: telp,
+          urlFoto: _cachedUser!.urlFoto,
+        );
+      }
     }
   }
 
@@ -163,6 +196,14 @@ class ApiService {
     if (response.statusCode == 200 && data['status'] == true) {
       final newPhotoUrl = data['photo'] ?? data['url_foto'];
       await _storage.write(key: 'user_foto', value: newPhotoUrl);
+      if (_cachedUser != null) {
+        _cachedUser = User(
+          nama: _cachedUser!.nama,
+          email: _cachedUser!.email,
+          telp: _cachedUser!.telp,
+          urlFoto: newPhotoUrl,
+        );
+      }
       return newPhotoUrl;
     } else {
       throw Exception(data['message'] ?? 'Gagal mengunggah foto profil.');

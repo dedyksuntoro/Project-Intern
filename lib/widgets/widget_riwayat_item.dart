@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../theme/app_theme.dart';
 
 class WidgetRiwayatItem extends StatelessWidget {
   final String judulBaris1;
@@ -31,136 +31,150 @@ class WidgetRiwayatItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const Color navyColor = Color(0xFF001f3f);
+    final textTheme = Theme.of(context).textTheme;
 
-    final judulStyle = GoogleFonts.poppins(
-      fontSize: 14,
-      fontWeight: FontWeight.w600,
-      color: Colors.white,
-    );
-    final subJudulStyle = GoogleFonts.poppins(
-      fontSize: 13,
-      color: Colors.white.withOpacity(0.8),
-    );
-    final judul2Style = GoogleFonts.poppins(
-      fontSize: 13,
-      fontWeight: FontWeight.w500,
-      color: Colors.white.withOpacity(0.9),
-    );
-
-    return Card(
+    return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      elevation: 4,
-      shadowColor: navyColor.withOpacity(0.4),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+      decoration: AppTheme.cardDecoration(radius: 16),
       clipBehavior: Clip.antiAlias,
-      color: navyColor,
-      child: ExpansionTile(
-        key: PageStorageKey(itemKey),
-        maintainState: true,
-        leading: CircleAvatar(
-          radius: 22,
-          backgroundColor: warnaIkon,
-          child: Icon(ikon, color: Colors.white, size: 22),
-        ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Tooltip(
-              message: judulBaris1,
-              child: Text(
-                judulBaris1,
-                style: judulStyle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          key: PageStorageKey(itemKey),
+          maintainState: true,
+          tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          leading: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: warnaIkon.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12),
             ),
-            const SizedBox(height: 2),
-            Tooltip(
-              message: subJudul,
-              child: Text(
-                subJudul,
-                style: subJudulStyle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+            child: Icon(ikon, color: warnaIkon, size: 22),
+          ),
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Tooltip(
+                message: judulBaris1,
+                child: Text(
+                  judulBaris1,
+                  style: textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.textPrimary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-            ),
-            if (judulBaris2 != null && judulBaris2!.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 2.0),
-                child: Tooltip(
-                  message: judulBaris2!,
-                  child: Text(
-                    judulBaris2!,
-                    style: judul2Style,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+              const SizedBox(height: 2),
+              Tooltip(
+                message: subJudul,
+                child: Text(
+                  subJudul,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: AppTheme.textSecondary,
+                    fontSize: 12.5,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (judulBaris2 != null && judulBaris2!.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Tooltip(
+                    message: judulBaris2!,
+                    child: Text(
+                      judulBaris2!,
+                      style: textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: AppTheme.primaryBlue,
+                        fontSize: 12,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          trailing: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppTheme.softBlueBg,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  waktu,
+                  style: textTheme.labelMedium?.copyWith(
+                    color: AppTheme.navy,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
-          ],
-        ),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
+              const SizedBox(height: 3),
+              Text(
+                tanggal,
+                style: textTheme.labelSmall?.copyWith(
+                  color: AppTheme.textMuted,
+                  fontSize: 11,
+                ),
+              ),
+            ],
+          ),
           children: [
-            Text(
-              waktu,
-              style: GoogleFonts.poppins(
-                fontSize: 16,
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            Text(
-              tanggal,
-              style: GoogleFonts.poppins(
-                fontSize: 12,
-                color: Colors.white.withOpacity(0.8),
-              ),
-            ),
-          ],
-        ),
-        children: [
-          Container(
-            color: Colors.black.withOpacity(0.15),
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16.0,
-              vertical: 8.0,
-            ),
-            child: Column(
-              children: [
-                ...detailChildren,
-                if (onHapus != null || onLihatLampiran != null) ...[
-                  const Divider(color: Colors.white24),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
+            Container(
+              color: AppTheme.scaffoldBg,
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+              child: Column(
+                children: [
+                  ...detailChildren,
+                  if (onHapus != null || onLihatLampiran != null) ...[
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8),
+                      child: Divider(),
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
                       children: [
                         if (onLihatLampiran != null)
-                          IconButton(
-                            icon: const Icon(Icons.image_rounded),
-                            color: Colors.blueAccent,
-                            tooltip: 'Lihat Lampiran',
+                          TextButton.icon(
+                            icon: const Icon(Icons.image_rounded, size: 18),
+                            label: const Text('Lampiran'),
+                            style: TextButton.styleFrom(
+                              foregroundColor: AppTheme.primaryBlue,
+                            ),
                             onPressed: onLihatLampiran,
                           ),
-                        if (onHapus != null)
-                          IconButton(
-                            icon: const Icon(Icons.delete_outline),
-                            color: Colors.redAccent,
-                            tooltip: 'Hapus Data',
+                        if (onHapus != null) ...[
+                          const SizedBox(width: 4),
+                          TextButton.icon(
+                            icon: const Icon(
+                              Icons.delete_outline_rounded,
+                              size: 18,
+                            ),
+                            label: const Text('Hapus'),
+                            style: TextButton.styleFrom(
+                              foregroundColor: AppTheme.danger,
+                            ),
                             onPressed: onHapus,
                           ),
+                        ],
                       ],
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -172,27 +186,31 @@ Widget buildDetailRow({
   required String title,
   required String value,
 }) {
-  final titleStyle = GoogleFonts.poppins(color: Colors.white70);
-  final valueStyle = GoogleFonts.poppins(
-    color: Colors.white,
-    fontWeight: FontWeight.w600,
-  );
-
   return Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8.0),
+    padding: const EdgeInsets.symmetric(vertical: 6),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, color: Colors.white70, size: 20),
-        const SizedBox(width: 16),
-        Text(title, style: titleStyle),
-        const SizedBox(width: 16),
+        Icon(icon, color: AppTheme.textSecondary, size: 18),
+        const SizedBox(width: 12),
+        Text(
+          title,
+          style: const TextStyle(
+            color: AppTheme.textSecondary,
+            fontSize: 13,
+          ),
+        ),
+        const SizedBox(width: 12),
         Expanded(
           child: Tooltip(
             message: value,
             child: Text(
               value,
-              style: valueStyle,
+              style: const TextStyle(
+                color: AppTheme.textPrimary,
+                fontWeight: FontWeight.w600,
+                fontSize: 13,
+              ),
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.right,

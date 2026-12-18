@@ -32,7 +32,7 @@ Future<File> processAndWatermarkImage(XFile pickedFile) async {
     }
 
     // Menjalankan proses watermark di background isolate menggunakan compute
-    final watermarkedFile = await compute(_addWatermarkInBackground, {
+    final Map<String, String?> result = await compute(_addWatermarkInBackground, {
       'filePath': imageFile.path,
       'outputPath': outputFilePath,
       'latitude': position.latitude,
@@ -40,12 +40,16 @@ Future<File> processAndWatermarkImage(XFile pickedFile) async {
       'logoBytes': logoBytes,
     });
 
-    if (watermarkedFile == null) {
-      throw Exception('Gagal memproses gambar (watermark).');
+    final String? resultPath = result['path'];
+    if (resultPath == null) {
+      final String errorMessage =
+          result['error'] ?? 'Gagal memproses gambar (watermark).';
+      debugPrint('[ImageProcessor] $errorMessage');
+      throw Exception(errorMessage);
     }
 
     totalStopwatch.stop();
-    return watermarkedFile;
+    return File(resultPath);
   } catch (e) {
     totalStopwatch.stop();
     rethrow;
@@ -78,7 +82,9 @@ Future<Position> _getCurrentLocation() async {
 }
 
 /// Logika pemrosesan gambar di background isolate
-Future<File?> _addWatermarkInBackground(Map<String, dynamic> args) async {
+Future<Map<String, String?>> _addWatermarkInBackground(
+  Map<String, dynamic> args,
+) async {
   final String originalFilePath = args['filePath'];
   final String outputFilePath = args['outputPath'];
   final double latitude = args['latitude'];
@@ -87,10 +93,19 @@ Future<File?> _addWatermarkInBackground(Map<String, dynamic> args) async {
 
   try {
     final originalFile = File(originalFilePath);
-    final originalImageBytes = await originalFile.readAsBytes();
-    final originalImage = img.decodeImage(originalImageBytes);
+    if (!await originalFile.exists()) {
+      return {'error': 'File gambar tidak ditemukan.'};
+    }
 
-    if (originalImage == null) return null;
+    final originalImageBytes = await originalFile.readAsBytes();
+    if (originalImageBytes.isEmpty) {
+      return {'error': 'File gambar kosong atau rusak.'};
+    }
+
+    final originalImage = img.decodeImage(originalImageBytes);
+    if (originalImage == null) {
+      return {'error': 'Format gambar tidak didukung atau file rusak.'};
+    }
 
     // Resize gambar jika lebar melebihi 1280px 
     img.Image processedImage = originalImage;
@@ -163,8 +178,8 @@ Future<File?> _addWatermarkInBackground(Map<String, dynamic> args) async {
     } while (encodedBytes.length > maxSizeInBytes && quality > 40);
 
     await watermarkedFile.writeAsBytes(encodedBytes);
-    return watermarkedFile;
+    return {'path': watermarkedFile.path};
   } catch (e) {
-    return null;
+    return {'error': 'Gagal memproses gambar (watermark): $e'};
   }
 }
